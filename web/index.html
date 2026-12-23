@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>桂电智慧课堂</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- 登录视图 -->
+  <section id="view-login" class="login-screen hidden">
+    <div class="login-glow" aria-hidden="true"></div>
+    <div class="login-top-actions">
+      <button type="button" class="btn ghost icon-only" data-theme-toggle title="切换主题" aria-label="切换主题">
+        <span class="theme-ico"></span>
+      </button>
+    </div>
+
+    <div class="login-shell">
+      <div class="login-brand">
+        <div class="brand-mark lg" data-icon="logo"></div>
+        <h1>桂电智慧课堂</h1>
+        <p class="login-desc">桂林电子科技大学 · 本地客户端</p>
+      </div>
+
+      <!-- 主推登录方式：浏览器自动取票 -->
+      <div class="login-hero-card">
+        <div class="hero-card-head">
+          <span class="hero-ico" data-icon="browser"></span>
+          <div>
+            <div class="hero-title">浏览器自动取票 <span class="badge done">推荐</span></div>
+            <div class="hero-sub">支持学校 CAS 多因子验证，完成后自动同步登录态</div>
+          </div>
+        </div>
+        <button id="btnBrowserLogin" type="button" class="btn primary lg full">
+          <span data-icon="browser"></span>
+          <span>启动浏览器登录</span>
+        </button>
+        <div class="browser-poll-row">
+          <div id="browserMsg" class="msg"></div>
+          <button id="btnStopBrowserPoll" type="button" class="btn ghost sm hidden">停止检测</button>
+        </div>
+      </div>
+
+      <!-- 其他登录方式：Tab 切换 -->
+      <div class="login-alt-card">
+        <div class="seg-tabs" id="loginTabs" role="tablist">
+          <button type="button" class="active" data-login-tab="pwd" role="tab">
+            <span data-icon="user" data-icon-cls="xs"></span><span>CAS 账号密码</span>
+          </button>
+          <button type="button" data-login-tab="jwt" role="tab">
+            <span data-icon="key" data-icon-cls="xs"></span><span>手动导入 JWT</span>
+          </button>
+        </div>
+
+        <div class="login-panel" data-login-panel="pwd">
+          <div class="field">
+            <label for="username">学号 / 工号</label>
+            <input id="username" autocomplete="username" placeholder="例如 2026000000" />
+          </div>
+          <div class="field">
+            <label for="password">密码</label>
+            <input id="password" type="password" autocomplete="current-password" placeholder="统一身份认证密码" />
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="saveCred" />
+            <span>记住账号密码（仅保存至本机 data/state.json）</span>
+          </label>
+          <button id="btnLogin" type="button" class="btn secondary full">登 录</button>
+          <div id="loginMsg" class="msg"></div>
+        </div>
+
+        <div class="login-panel hidden" data-login-panel="jwt">
+          <p class="panel-hint">
+            在浏览器登录 <code>classroom.guet.edu.cn</code> 后，打开 F12 → Application → Cookies，复制 <code>_token</code> 的值粘贴至此：
+          </p>
+          <textarea id="tokenInput" rows="3" placeholder="粘贴 _token 的值（含 JWT 的 Yii 序列化串或直接 JWT）"></textarea>
+          <button id="btnToken" type="button" class="btn secondary full">导入 JWT</button>
+          <div id="tokenMsg" class="msg"></div>
+        </div>
+      </div>
+
+      <div class="login-footer">
+        <button id="btnBackToApp" type="button" class="btn ghost sm hidden">← 返回工作台</button>
+        <span class="muted">所有凭据与录像仅存储于本机 127.0.0.1</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 已登录 App Shell -->
+  <div id="appShell" class="app-shell hidden">
+    <div id="sidebarOverlay" class="sidebar-overlay" aria-hidden="true"></div>
+
+    <!-- 左侧导航栏 -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-head">
+        <div class="brand-group">
+          <div class="brand-mark" data-icon="logo"></div>
+          <div class="brand-text">
+            <div class="brand-title">桂电智慧课堂</div>
+            <div class="brand-sub">GUET Studio</div>
+          </div>
+        </div>
+        <button id="btnCollapseSidebar" type="button" class="icon-btn collapse-btn" title="收起侧栏" aria-label="收起侧栏"></button>
+      </div>
+
+      <nav class="side-nav" id="nav" aria-label="主导航">
+        <button type="button" data-view="courses" class="nav-item active" title="今日课程">
+          <span class="nav-ico" data-icon="calendar"></span>
+          <span class="nav-lbl">今日课程</span>
+        </button>
+        <button type="button" data-view="mycourses" class="nav-item" title="我的课程">
+          <span class="nav-ico" data-icon="timetable"></span>
+          <span class="nav-lbl">我的课程</span>
+        </button>
+        <button type="button" data-view="replays" class="nav-item" title="历史回放">
+          <span class="nav-ico" data-icon="replay"></span>
+          <span class="nav-lbl">历史回放</span>
+        </button>
+        <button type="button" data-view="rooms" class="nav-item" title="教室点播">
+          <span class="nav-ico" data-icon="rooms"></span>
+          <span class="nav-lbl">教室点播</span>
+        </button>
+        <button type="button" data-view="tasks" class="nav-item" title="任务中心">
+          <span class="nav-ico" data-icon="tasks"></span>
+          <span class="nav-lbl">任务中心</span>
+          <span id="navTaskBadge" class="nav-badge hidden num">0</span>
+        </button>
+        <button type="button" data-view="settings" class="nav-item" title="设置">
+          <span class="nav-ico" data-icon="settings"></span>
+          <span class="nav-lbl">设置</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <button type="button" class="side-util-btn" data-theme-toggle title="切换主题">
+          <span class="theme-ico"></span>
+          <span class="theme-lbl nav-lbl">浅色主题</span>
+        </button>
+
+        <div class="user-card">
+          <div class="user-avatar" id="sideUserAvatar">—</div>
+          <div class="user-info">
+            <div class="user-name-row">
+              <i id="sideStatusDot" class="status-dot"></i>
+              <span id="sideStatus" class="user-status">未登录</span>
+            </div>
+            <div class="user-sub">本机直连 · 租户 21</div>
+          </div>
+        </div>
+
+        <div class="user-actions">
+          <button id="btnShowLogin" type="button" class="btn ghost sm" title="切换账号">
+            <span data-icon="switchUser" data-icon-cls="xs"></span><span class="nav-lbl">切换</span>
+          </button>
+          <button id="btnLogout" type="button" class="btn ghost sm" title="退出登录">
+            <span data-icon="logout" data-icon-cls="xs"></span><span class="nav-lbl">退出</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右侧主工作区 -->
+    <div class="main-wrap">
+      <!-- 移动端顶栏 -->
+      <header class="mobile-bar">
+        <button id="btnMobileMenu" type="button" class="icon-btn" aria-label="打开菜单">
+          <span data-icon="menu"></span>
+        </button>
+        <div class="mobile-title" id="mobileTitle">今日课程</div>
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="切换主题">
+          <span class="theme-ico"></span>
+        </button>
+      </header>
+
+      <main class="main-content">
+        <!-- 今日课程 -->
+        <section id="view-courses" class="app-view">
+          <div class="page-head">
+            <div>
+              <h2>今日课程</h2>
+              <p class="page-sub" id="courseHint">全校课程直播与回放总览</p>
+            </div>
+            <div class="stat-pills" id="courseStats"></div>
+          </div>
+
+          <div class="toolbar">
+            <div class="date-stepper">
+              <button id="btnCoursePrev" type="button" class="btn ghost icon-only sm" title="前一天" aria-label="前一天">
+                <span data-icon="chevronLeft" data-icon-cls="xs"></span>
+              </button>
+              <input type="date" id="datePick" class="num" />
+              <button id="btnCourseToday" type="button" class="btn ghost sm">今天</button>
+              <button id="btnCourseNext" type="button" class="btn ghost icon-only sm" title="后一天" aria-label="后一天">
+                <span data-icon="chevronRight" data-icon-cls="xs"></span>
+              </button>
+            </div>
+            <div class="search-wrap">
+              <span class="search-ico" data-icon="search" data-icon-cls="xs"></span>
+              <input id="searchCourses" class="search" placeholder="搜索课程 / 老师 / 教室 / 学院 / 时段（按 / 聚焦）" />
+              <button id="clearSearchCourses" type="button" class="search-clear hidden" aria-label="清空搜索">
+                <span data-icon="x" data-icon-cls="xs"></span>
+              </button>
+            </div>
+            <button id="btnRefresh" type="button" class="btn primary sm">
+              <span data-icon="refresh" data-icon-cls="xs"></span><span>刷新</span>
+            </button>
+          </div>
+
+          <div id="quantumChips" class="chip-row hidden"></div>
+          <div id="courseList" class="card-grid"></div>
+        </section>
+
+        <!-- 我的课程 -->
+        <section id="view-mycourses" class="app-view hidden">
+          <div class="page-head">
+            <div>
+              <h2>我的课程</h2>
+              <p class="page-sub" id="myHint">个人课表与课程回放</p>
+            </div>
+            <div class="seg-control">
+              <button id="btnMyWeek" type="button" class="active">
+                <span data-icon="timetable" data-icon-cls="xs"></span><span>周课表</span>
+              </button>
+              <button id="btnMyList" type="button">
+                <span data-icon="list" data-icon-cls="xs"></span><span>日列表</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="date-stepper">
+              <button id="btnMyPrev" type="button" class="btn ghost icon-only sm" title="上一周期" aria-label="上一周期">
+                <span data-icon="chevronLeft" data-icon-cls="xs"></span>
+              </button>
+              <input type="date" id="myDatePick" class="num" />
+              <button id="btnMyToday" type="button" class="btn ghost sm">本周</button>
+              <button id="btnMyNext" type="button" class="btn ghost icon-only sm" title="下一周期" aria-label="下一周期">
+                <span data-icon="chevronRight" data-icon-cls="xs"></span>
+              </button>
+            </div>
+            <div class="search-wrap">
+              <span class="search-ico" data-icon="search" data-icon-cls="xs"></span>
+              <input id="searchMy" class="search" placeholder="筛选课程 / 老师 / 教室" />
+              <button id="clearSearchMy" type="button" class="search-clear hidden" aria-label="清空搜索">
+                <span data-icon="x" data-icon-cls="xs"></span>
+              </button>
+            </div>
+            <button id="btnMyRefresh" type="button" class="btn primary sm">
+              <span data-icon="refresh" data-icon-cls="xs"></span><span>刷新</span>
+            </button>
+          </div>
+
+          <div id="myTimetable" class="timetable"></div>
+          <div id="myList" class="card-grid hidden"></div>
+        </section>
+
+        <!-- 历史回放 -->
+        <section id="view-replays" class="app-view hidden">
+          <div class="page-head">
+            <div>
+              <h2>历史回放</h2>
+              <p class="page-sub" id="replayHint">按日期筛选已结束与可回放课程</p>
+            </div>
+            <div class="stat-pills" id="replayStats"></div>
+          </div>
+
+          <div class="toolbar">
+            <div class="date-stepper">
+              <button id="btnReplayPrev" type="button" class="btn ghost icon-only sm" title="前一天" aria-label="前一天">
+                <span data-icon="chevronLeft" data-icon-cls="xs"></span>
+              </button>
+              <input type="date" id="replayDate" class="num" />
+              <button id="btnReplayToday" type="button" class="btn ghost sm">今天</button>
+              <button id="btnReplayNext" type="button" class="btn ghost icon-only sm" title="后一天" aria-label="后一天">
+                <span data-icon="chevronRight" data-icon-cls="xs"></span>
+              </button>
+            </div>
+            <div class="search-wrap">
+              <span class="search-ico" data-icon="search" data-icon-cls="xs"></span>
+              <input id="searchReplays" class="search" placeholder="搜索课程 / 老师 / 教室 / 时段" />
+              <button id="clearSearchReplays" type="button" class="search-clear hidden" aria-label="清空搜索">
+                <span data-icon="x" data-icon-cls="xs"></span>
+              </button>
+            </div>
+            <button id="btnReplay" type="button" class="btn primary sm">
+              <span data-icon="refresh" data-icon-cls="xs"></span><span>加载</span>
+            </button>
+          </div>
+
+          <div id="replayList" class="card-grid"></div>
+        </section>
+
+        <!-- 教室点播 -->
+        <section id="view-rooms" class="app-view hidden">
+          <div class="page-head">
+            <div>
+              <h2>教室点播</h2>
+              <p class="page-sub" id="roomsHint">实时探测各教学楼教室推流状态与多机位</p>
+            </div>
+            <div class="page-actions">
+              <button id="btnRoomsOnlyLive" type="button" class="chip toggle-chip">
+                <i class="dot live-dot"></i><span>仅看有信号</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="search-wrap grow">
+              <span class="search-ico" data-icon="search" data-icon-cls="xs"></span>
+              <input id="searchRooms" class="search" placeholder="搜索教学楼 / 教室号 / 校区（自动防抖查询）" />
+              <button id="clearSearchRooms" type="button" class="search-clear hidden" aria-label="清空搜索">
+                <span data-icon="x" data-icon-cls="xs"></span>
+              </button>
+            </div>
+            <button id="btnRooms" type="button" class="btn primary sm">
+              <span data-icon="refresh" data-icon-cls="xs"></span><span>刷新</span>
+            </button>
+          </div>
+
+          <div id="roomList" class="card-grid"></div>
+
+          <div class="pagination-bar">
+            <button id="btnRoomsPrev" type="button" class="btn ghost sm" disabled>
+              <span data-icon="chevronLeft" data-icon-cls="xs"></span><span>上一页</span>
+            </button>
+            <span id="roomsPageInfo" class="page-info num">第 1 / 1 页</span>
+            <button id="btnRoomsNext" type="button" class="btn ghost sm" disabled>
+              <span>下一页</span><span data-icon="chevronRight" data-icon-cls="xs"></span>
+            </button>
+            <button id="btnRoomsMore" type="button" class="btn secondary sm" disabled>加载更多追加</button>
+          </div>
+        </section>
+
+        <!-- 任务中心 -->
+        <section id="view-tasks" class="app-view hidden">
+          <div class="page-head">
+            <div>
+              <h2>任务中心</h2>
+              <p class="page-sub"><i class="status-dot on inline-dot"></i> 仅在当前页面每 2 秒自动刷新</p>
+            </div>
+            <div class="page-actions">
+              <div class="stat-pills" id="taskStats"></div>
+              <button id="btnRefreshTasks" type="button" class="btn ghost sm">
+                <span data-icon="refresh" data-icon-cls="xs"></span><span>刷新</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="taskList" class="task-list"></div>
+        </section>
+
+        <!-- 设置与诊断 -->
+        <section id="view-settings" class="app-view hidden">
+          <div class="page-head">
+            <div>
+              <h2>设置与诊断</h2>
+              <p class="page-sub">管理录制参数、本地转写工具与运行环境状态</p>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <div class="panel-card">
+              <div class="panel-section">
+                <h3 class="section-title">媒体与下载</h3>
+                <div class="field">
+                  <label for="s_ffmpeg">ffmpeg 路径（留空自动探测系统 PATH）</label>
+                  <input id="s_ffmpeg" placeholder="C:\ffmpeg\bin\ffmpeg.exe" />
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="s_quality">默认清晰度</label>
+                    <select id="s_quality">
+                      <option value="best">最高画质</option>
+                      <option value="1080">约 1080p</option>
+                      <option value="720">约 720p</option>
+                      <option value="worst">最低画质（省流量）</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="s_concurrency">分片并发数（1–16）</label>
+                    <input id="s_concurrency" type="number" min="1" max="16" class="num" />
+                  </div>
+                </div>
+              </div>
+
+              <hr class="sep" />
+
+              <div class="panel-section">
+                <h3 class="section-title">本地转写（Whisper 可选）</h3>
+                <div class="field">
+                  <label for="s_asr">转写命令模板</label>
+                  <input id="s_asr" class="mono" placeholder="whisper-cli -m {model} -f {input} -osrt -of {outdir}/out" />
+                </div>
+                <div class="field">
+                  <label for="s_asr_model">转写模型名称 / 路径</label>
+                  <input id="s_asr_model" placeholder="base / medium / ggml-base.bin" />
+                </div>
+              </div>
+
+              <div class="save-bar">
+                <button id="btnSaveSettings" type="button" class="btn primary">保存设置</button>
+                <span id="settingsMsg" class="msg"></span>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-section">
+                <h3 class="section-title">系统环境诊断</h3>
+                <div id="diagList" class="diag-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 演播室播放器模态框 -->
+  <div id="player" class="player-modal hidden" role="dialog" aria-modal="true" aria-labelledby="playerTitle">
+    <div id="playerBackdrop" class="player-backdrop"></div>
+    <div class="player-shell">
+      <header class="player-head">
+        <div class="player-head-left">
+          <div id="playerBadge"></div>
+          <div class="player-titles">
+            <h2 id="playerTitle">—</h2>
+            <div id="playerSubtitle" class="player-subtitle"></div>
+          </div>
+        </div>
+        <div class="player-head-right">
+          <label class="speed-wrap" title="播放倍速">
+            <span>倍速</span>
+            <select id="playerSpeed" class="num">
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1.0x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2.0x</option>
+            </select>
+          </label>
+          <button id="btnPip" type="button" class="btn ghost sm icon-only" title="画中画" aria-label="画中画">
+            <span data-icon="pip" data-icon-cls="xs"></span>
+          </button>
+          <button id="btnClosePlayer" type="button" class="btn ghost sm" title="关闭播放器 (Esc)">
+            <span data-icon="x" data-icon-cls="xs"></span><span>关闭</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="player-body">
+        <!-- 主视频与底部机位控制栏 -->
+        <div class="player-stage">
+          <div class="video-wrap">
+            <video id="video" controls playsinline></video>
+            <div id="videoOverlay" class="video-overlay hidden"></div>
+          </div>
+
+          <div class="stage-bar">
+            <div class="stage-cams">
+              <span class="stage-lbl"><span data-icon="camera" data-icon-cls="xs"></span><span>机位</span></span>
+              <div id="camTabs" class="cam-pills"></div>
+            </div>
+            <div class="stage-actions">
+              <button id="btnRec" type="button" class="btn primary sm">
+                <span data-icon="record" data-icon-cls="xs"></span><span>录制当前机位</span>
+              </button>
+              <button id="btnDl" type="button" class="btn ghost sm">
+                <span data-icon="download" data-icon-cls="xs"></span><span>下载当前机位</span>
+              </button>
+            </div>
+          </div>
+          <div id="playerMsg" class="msg stage-msg"></div>
+        </div>
+
+        <!-- 右侧演播室工具栏 -->
+        <aside class="studio-side">
+          <div class="studio-tabs" id="studioTabs" role="tablist">
+            <button type="button" class="active" data-tab="asr" role="tab">
+              <span data-icon="subtitles" data-icon-cls="xs"></span><span>语音识别</span>
+            </button>
+            <button type="button" data-tab="ppt" role="tab">
+              <span data-icon="slides" data-icon-cls="xs"></span><span>课件 PPT</span>
+            </button>
+            <button type="button" data-tab="subs" role="tab">
+              <span data-icon="fileText" data-icon-cls="xs"></span><span>本地字幕</span>
+            </button>
+          </div>
+
+          <!-- 语音识别面板 -->
+          <div class="studio-panel" data-panel="asr">
+            <div class="studio-ctrl">
+              <div class="studio-ctrl-row">
+                <button id="btnAsrPreview" type="button" class="btn primary sm">预览全文</button>
+                <button id="btnAsrTxt" type="button" class="btn ghost sm">
+                  <span data-icon="download" data-icon-cls="xs"></span><span>导出 TXT</span>
+                </button>
+              </div>
+              <label class="check-row compact">
+                <input type="checkbox" id="asrTs" checked />
+                <span>导出 TXT 时保留时间戳</span>
+              </label>
+              <div class="search-wrap compact">
+                <span class="search-ico" data-icon="search" data-icon-cls="xs"></span>
+                <input id="asrSearch" class="search" placeholder="检索转写关键词…" />
+              </div>
+              <div id="asrMsg" class="muted num"></div>
+            </div>
+            <div id="asrPreview" class="studio-scroll subs"></div>
+          </div>
+
+          <!-- PPT 面板 -->
+          <div class="studio-panel hidden" data-panel="ppt">
+            <div class="studio-ctrl">
+              <div class="studio-ctrl-row">
+                <button id="btnPpt" type="button" class="btn primary sm">加载 PPT</button>
+                <span id="pptMsg" class="muted num"></span>
+              </div>
+            </div>
+            <div id="pptGrid" class="studio-scroll ppt-grid"></div>
+          </div>
+
+          <!-- 本地字幕面板 -->
+          <div class="studio-panel hidden" data-panel="subs">
+            <div id="subList" class="studio-scroll subs"></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- PPT 灯箱预览 -->
+  <div id="pptLightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="PPT 原图预览">
+    <div id="lbBackdrop" class="lb-backdrop"></div>
+    <div class="lb-shell">
+      <div class="lb-head">
+        <span id="lbMeta" class="num">—</span>
+        <div class="lb-actions">
+          <a id="lbOpenOrig" class="btn ghost sm" href="#" target="_blank" rel="noreferrer">
+            <span data-icon="externalLink" data-icon-cls="xs"></span><span>新窗口打开原图</span>
+          </a>
+          <button id="lbClose" type="button" class="btn ghost sm">
+            <span data-icon="x" data-icon-cls="xs"></span><span>关闭</span>
+          </button>
+        </div>
+      </div>
+      <div class="lb-stage">
+        <button id="lbPrev" type="button" class="lb-nav prev" aria-label="上一页">
+          <span data-icon="chevronLeft"></span>
+        </button>
+        <img id="lbImg" src="" alt="PPT 大图预览" />
+        <button id="lbNext" type="button" class="lb-nav next" aria-label="下一页">
+          <span data-icon="chevronRight"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 通知栈 -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="/hls.min.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

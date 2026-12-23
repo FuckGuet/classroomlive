@@ -1,0 +1,10 @@
+/target
+/data
+*.log
+*.err
+srv.log
+srv.err
+build.log
+_run.ps1
+session.json
+state.json
